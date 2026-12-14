@@ -130,6 +130,14 @@ def worker(app: str) -> None:
     logger.info(f"Found {num_workers} receivers.")
 
     manager = cotyledon.ServiceManager(mp_context=_mp_context())
+    if bus.on_worker_start is not None:
+        on_worker_start = bus.on_worker_start
+
+        def _on_new_worker(*_args: object) -> None:
+            # cotyledon passes (service_id, worker_id, service_obj); none are needed.
+            on_worker_start()
+
+        manager.register_hooks(on_new_worker=_on_new_worker)
     with cwd_in_path():
         for receiver in receivers:
             manager.add(Worker, args=(receiver,))

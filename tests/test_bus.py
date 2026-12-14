@@ -271,3 +271,13 @@ def test_failing_on_error_handler_does_not_crash_receiver(
 
     failing_handler.assert_called_once()
     consumer.ack.assert_not_called()
+
+
+def test_on_worker_start_defaults_to_none() -> None:
+    """on_worker_start is optional and stored as given."""
+
+    def hook() -> None:
+        """Placeholder hook."""
+
+    assert EventBus(broker=BROKER).on_worker_start is None
+    assert EventBus(broker=BROKER, on_worker_start=hook).on_worker_start is hook
