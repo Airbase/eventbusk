@@ -49,6 +49,7 @@ type ReceiverWorker = Callable[[], None]
 type ReceiverDecorator = Callable[[Receiver], ReceiverWorker]
 type ErrorHandler = Callable[[Exception], None]
 type ErrorHandlers = dict[type[Exception], ErrorHandler] | None
+type WorkerStartHook = Callable[[], None]
 
 
 class EventBus:
@@ -83,8 +84,14 @@ class EventBus:
         broker: str,
         *,
         on_error: ErrorHandlers = None,
+        on_worker_start: WorkerStartHook | None = None,
     ) -> None:
         self.broker = broker
+        # Called once in every forked worker process, after the fork and before the
+        # receiver starts consuming. Lets callers re-initialise process-unsafe state
+        # (DB connections, SDK client threads, locks) that the child inherited from
+        # the parent.
+        self.on_worker_start = on_worker_start
         # Maps an exception type to a handler that's called only when a receiver
         # raises that exact type (subclasses must be registered separately).
         # Lets callers react to specific, known-recoverable failures (e.g. a
